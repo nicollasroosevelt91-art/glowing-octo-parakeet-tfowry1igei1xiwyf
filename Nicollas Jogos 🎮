@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, landscape">
+    <title>Nicollas Studios: Galaxy Explorer</title>
+    <style>
+        :root { --gold: #ffd700; --cor-chao: #4B5320; --cor-ceu: #87CEEB; }
+        body { margin: 0; background: var(--cor-ceu); overflow: hidden; font-family: sans-serif; user-select: none; transition: background 2s; }
+
+        /* ESTRELAS NO CÉU */
+        .estrela { position: absolute; background: white; border-radius: 50%; opacity: 0.8; animation: brilho 2s infinite alternate; }
+        @keyframes brilho { from { opacity: 0.3; } to { opacity: 1; } }
+
+        /* HUD */
+        .hud { position: fixed; top: 10px; left: 10px; font-size: 18px; color: #fff; text-shadow: 2px 2px #000; z-index: 1000; display: flex; gap: 15px; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 10px; }
+
+        #mundo { position: absolute; left: 0; top: 0; width: 12000px; height: 100%; transition: transform 0.1s linear; }
+        #chao { position: absolute; bottom: 0; height: 100px; background: var(--cor-chao); border-top: 5px solid rgba(255,255,255,0.2); width: 100%; transition: background 2s; }
+        
+        .item { position: absolute; bottom: 130px; font-size: 30px; }
+        .celular-estacao { position: absolute; bottom: 120px; font-size: 60px; filter: drop-shadow(0 0 15px var(--gold)); }
+
+        /* CARRO */
+        #carro-container { position: absolute; bottom: 105px; left: 50px; width: 80px; height: 50px; z-index: 100; }
+        #carro-corpo { font-size: 65px; transform: scaleX(-1); display: inline-block; }
+
+        /* TRANSIÇÃO */
+        #aviso-viagem { position: fixed; top:0; left:0; width:100%; height:100%; background: black; color: white; display:none; flex-direction:column; justify-content:center; align-items:center; z-index:5000; text-align:center; }
+
+        /* CONTROLES */
+        .controles { position: fixed; bottom: 20px; width: 100%; display: flex; justify-content: space-between; padding: 0 40px; box-sizing: border-box; z-index: 2000; }
+        .pedal { background: #222; border: 3px solid #555; border-radius: 15px; color: white; font-weight: bold; width: 100px; height: 80px; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+    <div id="estrelas-container"></div>
+
+    <div class="hud">
+        <span>📍 <b id="nome-planeta">TERRA</b></span>
+        <span>💰 🪙 <b id="val-moedas">0</b></span>
+        <span>⛽ <b id="val-gas">100</b>%</span>
+        <span>🏁 <b id="val-dist">0</b>/100m</span>
+    </div>
+
+    <div id="mundo">
+        <div id="chao"></div>
+        <div id="itens-container"></div>
+        <div id="carro-container"><span id="carro-corpo">🚗</span></div>
+    </div>
+
+    <div class="controles">
+        <div class="pedal" id="btn-re">RÉ</div>
+        <div class="pedal" id="btn-gas" style="height: 120px; border-color: var(--gold);">GAS</div>
+    </div>
+
+    <div id="aviso-viagem">
+        <h1 id="msg-viagem">MISSIÃO CONCLUÍDA!</h1>
+        <div style="font-size: 80px;">🚀</div>
+        <p>Viajando para o próximo planeta...</p>
+    </div>
+
+    <script>
+        let posX = 50; let velX = 0; let gas = 100; let moedas = 0;
+        let fase = 0;
+        let pressionandoGas = false; let pressionandoRe = false;
+        
+        const planetas = [
+            { nome: "TERRA", ceu: "#87CEEB", chao: "#4B5320" },
+            { nome: "LUA", ceu: "#1a1a1a", chao: "#7f8c8d" },
+            { nome: "MARTE", ceu: "#4d1a00", chao: "#a52a2a" },
+            { nome: "JÚPITER", ceu: "#2c3e50", chao: "#d35400" }
+        ];
+
+        // Criar Estrelas
+        const estCont = document.getElementById('estrelas-container');
+        for(let i=0; i<100; i++) {
+            let e = document.createElement('div');
+            e.className = 'estrela';
+            e.style.width = e.style.height = Math.random() * 3 + 'px';
+            e.style.left = Math.random() * 100 + 'vw';
+            e.style.top = Math.random() * 100 + 'vh';
+            estCont.appendChild(e);
+        }
+
+        function gerarFase() {
+            const container = document.getElementById('itens-container');
+            container.innerHTML = "";
+            posX = 50; gas = 100; velX = 0;
+            
+            document.body.style.setProperty('--cor-ceu', planetas[fase].ceu);
+            document.body.style.setProperty('--cor-chao', planetas[fase].chao);
+            document.getElementById('nome-planeta').innerText = planetas[fase].nome;
+
+            // Colocar Moedas, Gasolina e o CELULAR no final
+            for(let i=1; i<=9; i++) {
+                container.innerHTML += `<div class="item" style="left: ${i*1000}px">🪙</div>`;
+                container.innerHTML += `<div class="item" style="left: ${i*1100}px">⛽</div>`;
+            }
+            container.innerHTML += `<div class="celular-estacao" style="left: 10000px;"></</div>`;
+            container.innerHTML += `<div class="item" style="left: 10050px; font-size:50px;">🏁</div>`;
+        }
+
+        const startGas = (e) => { e.preventDefault(); pressionandoGas = true; };
+        const startRe = (e) => { e.preventDefault(); pressionandoRe = true; };
+        const stop = () => { pressionandoGas = false; pressionandoRe = false; };
+
+        document.getElementById('btn-gas').addEventListener('touchstart', startGas);
+        document.getElementById('btn-re').addEventListener('touchstart', startRe);
+        window.addEventListener('touchend', stop);
+        document.getElementById('btn-gas').addEventListener('mousedown', startGas);
+        document.getElementById('btn-re').addEventListener('mousedown', startRe);
+        window.addEventListener('mouseup', stop);
+
+        function loop() {
+            if (gas > 0) {
+                gas -= 0.007;
+                if (pressionandoGas) { velX += 0.45; gas -= 0.02; }
+                else if (pressionandoRe) { velX -= 0.4; gas -= 0.02; }
+            }
+            velX *= 0.96; posX += velX;
+            if (posX < 0) posX = 0;
+
+            // Coleta
+            document.querySelectorAll('.item').forEach(it => {
+                let itX = parseInt(it.style.left);
+                if (Math.abs(posX - itX) < 60) {
+                    if(it.innerText === "🪙") { moedas += 50; it.remove(); }
+                    if(it.innerText === "⛽") { gas = 100; it.remove(); }
+                    if(it.innerText === "🏁") { proximoPlaneta(); }
+                }
+            });
+
+            document.getElementById('carro-container').style.left = posX + "px";
+            document.getElementById('mundo').style.transform = `translateX(-${Math.max(0, posX - 150)}px)`;
+            document.getElementById('val-gas').innerText = Math.max(0, Math.floor(gas));
+            document.getElementById('val-dist').innerText = Math.floor(posX / 100);
+            document.getElementById('val-moedas').innerText = moedas;
+
+            requestAnimationFrame(loop);
+        }
+
+        function proximoPlaneta() {
+            fase = (fase + 1) % planetas.length;
+            document.getElementById('aviso-viagem').style.display = 'flex';
+            setTimeout(() => {
+                document.getElementById('aviso-viagem').style.display = 'none';
+                gerarFase();
+            }, 3000);
+        }
+
+        gerarFase();
+        loop();
+    </script>
+</body>
+</html>
